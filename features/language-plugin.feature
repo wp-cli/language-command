@@ -636,9 +636,9 @@ Feature: Manage plugin translation files for a WordPress install
     When I run `wp plugin install akismet --version=4.0 --force`
     Then STDERR should be empty
 
-    # The update check still offers the de_DE language pack, but the translations
-    # API no longer reports de_DE for the installed version, so there is no
-    # english_name to fall back on.
+    # Simulates a language pack the translations API knows nothing about, e.g. one
+    # injected into the update transient by a plugin that hosts its own packs.
+    # The update check still offers de_DE, but there is no english_name to use.
     And that HTTP requests to api.wordpress.org/translations/plugins/1.0/ will respond with:
       """
       HTTP/1.1 200
