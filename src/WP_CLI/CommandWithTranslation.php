@@ -137,8 +137,6 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 					 */
 					$upgrader_instance = Utils\get_upgrader( $upgrader );
 
-					// Wrong docblock in core.
-					// @phpstan-ignore argument.type
 					$result = $upgrader_instance->upgrade( $update );
 
 					$results[] = $result;
@@ -309,8 +307,6 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 		 */
 		$upgrader_instance = Utils\get_upgrader( $upgrader );
 
-		// Incorrect docblock in WordPress core.
-		// @phpstan-ignore argument.type
 		$result = $upgrader_instance->upgrade( $translation, array( 'clear_update_cache' => false ) );
 
 		if ( is_wp_error( $result ) ) {
@@ -332,9 +328,6 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 	 * @return string[]
 	 */
 	protected function get_installed_languages( $slug = 'default' ) {
-		/**
-		 * @var array<string, array<string, array<string, mixed>>> $available
-		 */
 		$available = wp_get_installed_translations( $this->obj_type );
 
 		// For plugins and themes, check if the text domain differs from the slug.
