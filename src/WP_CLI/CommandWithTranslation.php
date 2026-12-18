@@ -62,12 +62,13 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 			WP_CLI::set_logger( $logger );
 		}
 
-		$upgrader      = 'WP_CLI\\LanguagePackUpgrader';
-		$results       = array();
-		$results_data  = array();
-		$num_to_update = 0;
-		$obj_type      = rtrim( $this->obj_type, 's' );
-		$slug_key      = 'core' === $obj_type ? 'version' : 'slug';
+		$upgrader       = 'WP_CLI\\LanguagePackUpgrader';
+		$results        = array();
+		$results_data   = array();
+		$updates_to_run = array();
+		$num_to_update  = 0;
+		$obj_type       = rtrim( $this->obj_type, 's' );
+		$slug_key       = 'core' === $obj_type ? 'version' : 'slug';
 
 		foreach ( $args as $slug ) {
 			// Gets a list of all languages.
@@ -127,29 +128,34 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 
 			$num_to_update += count( $available_updates );
 
-			if ( ! Utils\get_flag_value( $assoc_args, 'dry-run' ) ) {
-				// Update translations.
-				foreach ( $available_updates as $update ) {
-					WP_CLI::log( "Updating '{$update->Language}' translation for {$update->Name} {$update->Version}..." );
+			foreach ( $available_updates as $update ) {
+				$updates_to_run[] = $update;
+			}
+		}
 
-					/**
-					 * @var \WP_CLI\LanguagePackUpgrader $upgrader_instance
-					 */
-					$upgrader_instance = Utils\get_upgrader( $upgrader );
+		if ( ! empty( $updates_to_run ) && ! Utils\get_flag_value( $assoc_args, 'dry-run' ) ) {
+			/**
+			 * @var \WP_CLI\LanguagePackUpgrader $upgrader_instance
+			 */
+			$upgrader_instance = Utils\get_upgrader( $upgrader );
 
-					$result = $upgrader_instance->upgrade( $update );
+			// Update all translations at once, so that WordPress can download them concurrently.
+			$bulk_results = $upgrader_instance->bulk_upgrade( $updates_to_run );
 
-					$results[] = $result;
+			foreach ( $updates_to_run as $index => $update ) {
+				// The results are in the order of the updates, and stop early if the filesystem cannot be used.
+				$result = is_array( $bulk_results ) && isset( $bulk_results[ $index ] ) ? $bulk_results[ $index ] : false;
 
-					// Capture data for formatted output (skip for summary format).
-					if ( $format && 'summary' !== $format ) {
-						$slug_value     = 'version' === $slug_key ? $update->Version : $update->slug;
-						$results_data[] = array(
-							$slug_key  => $slug_value,
-							'language' => $update->language,
-							'status'   => $result ? 'updated' : 'failed',
-						);
-					}
+				$results[] = $result;
+
+				// Capture data for formatted output (skip for summary format).
+				if ( $format && 'summary' !== $format ) {
+					$slug_value     = 'version' === $slug_key ? $update->Version : $update->slug;
+					$results_data[] = array(
+						$slug_key  => $slug_value,
+						'language' => $update->language,
+						'status'   => $result ? 'updated' : 'failed',
+					);
 				}
 			}
 		}
