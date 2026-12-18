@@ -11,15 +11,6 @@ use WP_CLI;
  */
 class LanguagePackUpgrader extends \Language_Pack_Upgrader {
 	/**
-	 * The upgrader skin being used.
-	 *
-	 * @var \Language_Pack_Upgrader_Skin $skin
-	 *
-	 * @phpstan-ignore property.phpDocType
-	 */
-	public $skin = null;
-
-	/**
 	 * Initialize the upgrade strings.
 	 *
 	 * Makes sure that the strings are always in English.
@@ -50,80 +41,82 @@ class LanguagePackUpgrader extends \Language_Pack_Upgrader {
 	}
 
 	/**
-	 * Caches the download, and uses cached if available.
+	 * Upgrades several language packs at once, caching their downloads.
 	 *
-	 * @param string $package          The URI of the package. If this is the full path to an
-	 *                                 existing local file, it will be returned untouched.
-	 * @param bool   $check_signatures Whether to validate file signatures. Default false.
-	 * @param array  $hook_extra       Extra arguments to pass to the filter hooks. Default empty array.
-	 * @return string|\WP_Error The full path to the downloaded package file, or a WP_Error object.
+	 * Each package is added to the allowlist of the HTTP cache manager, which serves it
+	 * from the cache when it is there, and adds it to the cache when it is downloaded.
+	 * As the cache works at the level of the HTTP API, it also covers packages that
+	 * WordPress downloads concurrently before installing them.
 	 *
-	 * @phpstan-ignore missingType.iterableValue
+	 * @param object[]                         $language_updates Language pack updates. See wp_get_translation_updates().
+	 * @param array{clear_update_cache?: bool} $args             Other arguments. See Language_Pack_Upgrader::bulk_upgrade().
+	 * @return array<mixed>|bool|\WP_Error The results of the updates, or true if there are no updates,
+	 *                                     false or WP_Error for initial errors.
 	 */
-	public function download_package( $package, $check_signatures = false, $hook_extra = [] ) {
+	public function bulk_upgrade( $language_updates = [], $args = [] ) {
+		$cache_manager = WP_CLI::get_http_cache_manager();
 
-		/**
-		 * Filter whether to return the package.
-		 *
-		 * @since 3.7.0
-		 * @since 5.5.0 Added the `$hook_extra` parameter.
-		 *
-		 * @param false|string|\WP_Error $reply      Whether to bail without returning the package. Default is false.
-		 * @param string                 $package    The package file name.
-		 * @param \WP_Upgrader           $upgrader   The WP_Upgrader instance.
-		 * @param array                  $hook_extra Extra arguments passed to hooked filters.
-		 *
-		 * @phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Using WP native hook.
+		// Language_Pack_Upgrader::upgrade() passes false to update all available language packs.
+		if ( is_array( $language_updates ) ) {
+			foreach ( $language_updates as $language_update ) {
+				$cache_key = self::get_cache_key( $language_update );
+
+				if ( null !== $cache_key && isset( $language_update->package ) && is_string( $language_update->package ) ) {
+					$cache_manager->whitelist_url( $language_update->package, $cache_key );
+				}
+			}
+		}
+
+		return parent::bulk_upgrade( $language_updates, $args );
+	}
+
+	/**
+	 * Runs the update of a single language pack.
+	 *
+	 * @param array{package?: string, destination?: string, clear_destination?: bool, clear_working?: bool, abort_if_destination_exists?: bool, is_multi?: bool, hook_extra?: array<mixed>} $options
+	 *        Options for the update. See WP_Upgrader::run().
+	 * @return array<mixed>|false|\WP_Error The result of the update.
+	 */
+	public function run( $options ) {
+		/*
+		 * WP_Upgrader::run() only sets the result once a package has been installed, and
+		 * Language_Pack_Upgrader::bulk_upgrade() reports the result of each update from it.
+		 * Reset it, so that an update that fails does not report the result of the one before.
 		 */
-		$reply = apply_filters( 'upgrader_pre_download', false, $package, $this, $hook_extra );
-		// phpcs:enable
+		$this->result = null;
 
-		if ( false !== $reply ) {
-			return $reply;
+		// The update command adds these fields to each update, to tell which one is being updated.
+		$language_update = isset( $options['hook_extra']['language_update'] ) && is_object( $options['hook_extra']['language_update'] )
+			? get_object_vars( $options['hook_extra']['language_update'] )
+			: [];
+
+		if ( isset( $language_update['Language'], $language_update['Name'], $language_update['Version'] )
+			&& is_string( $language_update['Language'] ) && is_string( $language_update['Name'] ) && is_string( $language_update['Version'] ) ) {
+			WP_CLI::log( "Updating '{$language_update['Language']}' translation for {$language_update['Name']} {$language_update['Version']}..." );
 		}
 
-		// Check if package is a local or remote file. Bail if it's local.
-		if ( ! preg_match( '!^(http|https|ftp)://!i', $package ) && file_exists( $package ) ) {
-			return $package;
+		return parent::run( $options );
+	}
+
+	/**
+	 * Returns the key under which a language pack is cached.
+	 *
+	 * @param object $language_update Language pack update.
+	 * @return string|null The cache key, or null if the update does not have the data it is made of.
+	 */
+	private static function get_cache_key( $language_update ) {
+		$data = get_object_vars( $language_update );
+
+		foreach ( [ 'type', 'version', 'language', 'updated', 'package' ] as $field ) {
+			if ( ! isset( $data[ $field ] ) || ! is_string( $data[ $field ] ) ) {
+				return null;
+			}
 		}
 
-		if ( empty( $package ) ) {
-			return new \WP_Error( 'no_package', $this->strings['no_package'] );
-		}
+		$slug    = isset( $data['slug'] ) && is_string( $data['slug'] ) && '' !== $data['slug'] ? $data['slug'] : 'default';
+		$updated = strtotime( $data['updated'] );
+		$ext     = pathinfo( $data['package'], PATHINFO_EXTENSION );
 
-		$language_update = $this->skin->language_update;
-		$type            = $language_update->type;
-		$slug            = empty( $language_update->slug ) ? 'default' : $language_update->slug;
-		$updated         = strtotime( $language_update->updated );
-		$version         = $language_update->version;
-		$language        = $language_update->language;
-		$ext             = pathinfo( $package, PATHINFO_EXTENSION );
-
-		$cache     = WP_CLI::get_cache();
-		$cache_key = "translation/{$type}-{$slug}-{$version}-{$language}-{$updated}.{$ext}";
-
-		/**
-		 * @var string|false $cache_file
-		 */
-		$cache_file = $cache->has( $cache_key );
-
-		if ( $cache_file ) {
-			$temp = \WP_CLI\Utils\make_temp_file( 'wp_', '.' . $ext );
-			WP_CLI::log( "Using cached file '$cache_file'..." );
-			copy( $cache_file, $temp );
-			return $temp;
-		}
-
-		$this->skin->feedback( 'downloading_package', $package );
-
-		$temp = download_url( $package, 600 ); // 10 minutes ought to be enough for everybody.
-
-		if ( is_wp_error( $temp ) ) {
-			return $temp;
-		}
-
-		$cache->import( $cache_key, $temp );
-
-		return $temp;
+		return "translation/{$data['type']}-{$slug}-{$data['version']}-{$data['language']}-{$updated}.{$ext}";
 	}
 }
