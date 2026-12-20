@@ -1,6 +1,5 @@
 Feature: Manage theme translation files for a WordPress install
 
-  @require-wp-4.0
   Scenario: Theme translation CRUD
     Given a WP install
     And an empty cache
@@ -154,7 +153,6 @@ Feature: Manage theme translation files for a WordPress install
       """
     And the return code should be 0
 
-  @require-wp-4.0
   Scenario: Don't allow active language to be uninstalled
     Given a WP install
 
@@ -177,7 +175,6 @@ Feature: Manage theme translation files for a WordPress install
     And STDOUT should be empty
     And the return code should be 0
 
-  @require-wp-4.0
   Scenario: Not providing theme slugs should throw an error unless --all given
     Given a WP install
 
@@ -224,7 +221,6 @@ Feature: Manage theme translation files for a WordPress install
       Success: No themes installed.
       """
 
-  @require-wp-4.0
   Scenario: Ensure correct language is installed for theme version
     Given a WP install
     And an empty cache
@@ -249,7 +245,6 @@ Feature: Manage theme translation files for a WordPress install
       Downloading translation from https://downloads.wordpress.org/translation/theme/twentyseventeen/1.6/de_DE.zip
       """
 
-  @require-wp-4.0
   Scenario: Install translations for all installed themes
     Given a WP install
     And an empty {THEME_DIR} directory
@@ -317,7 +312,6 @@ Feature: Manage theme translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: List languages by multiple statuses
     Given a WP install
     And an empty cache
@@ -334,7 +328,6 @@ Feature: Manage theme translation files for a WordPress install
       | nl_NL    | installed |
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Theme translation update with format flag
     Given a WP install
 
@@ -359,7 +352,6 @@ Feature: Manage theme translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Theme translation update with format flag and actual updates
     Given a WP install
     And an empty cache
@@ -424,7 +416,6 @@ Feature: Manage theme translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Theme translation update with dry-run and format flag
     Given a WP install
     And an empty cache
