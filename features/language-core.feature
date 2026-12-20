@@ -248,7 +248,7 @@ Feature: Manage core translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-6.0 @require-php-7.2
+  @require-wp-6.0
   Scenario Outline: Core translation update in newer versions
     Given an empty directory
     And WP files
@@ -535,7 +535,7 @@ Feature: Manage core translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-6.0 @require-php-7.2
+  @require-wp-6.0
   Scenario Outline: Core translation update with dry-run and format flag
     Given an empty directory
     And WP files
