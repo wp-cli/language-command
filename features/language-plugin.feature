@@ -1,6 +1,5 @@
 Feature: Manage plugin translation files for a WordPress install
 
-  @require-wp-4.0
   Scenario: Plugin translation CRUD
     Given a WP install
     And an empty cache
@@ -196,7 +195,6 @@ Feature: Manage plugin translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Don't allow active language to be uninstalled
     Given a WP install
 
@@ -219,7 +217,6 @@ Feature: Manage plugin translation files for a WordPress install
     And STDOUT should be empty
     And the return code should be 0
 
-  @require-wp-4.0
   Scenario: Not providing plugin slugs should throw an error unless --all given
     Given a WP install
 
@@ -266,7 +263,6 @@ Feature: Manage plugin translation files for a WordPress install
       Success: No plugins installed.
       """
 
-  @require-wp-4.0
   Scenario: Ensure correct language is installed for plugin version
     Given a WP install
     And an empty cache
@@ -351,7 +347,6 @@ Feature: Manage plugin translation files for a WordPress install
       | akismet  | de_DE_formal | none   | installed |
       | jetpack  | de_DE        | none   | installed |
 
-  @require-wp-4.0
   Scenario: Ensure availability status is correct for each plugin
     Given a WP install
     And an empty cache
@@ -392,7 +387,6 @@ Feature: Manage plugin translation files for a WordPress install
       | jetpack  | de_DE    | none      | installed |
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Install translations for all installed plugins
     Given a WP install
     And an empty {PLUGIN_DIR} directory
@@ -440,7 +434,6 @@ Feature: Manage plugin translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: List languages by multiple statuses
     Given a WP install
     And an empty cache
@@ -453,7 +446,6 @@ Feature: Manage plugin translation files for a WordPress install
       | akismet  | nl_NL    | installed |
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Plugin translation update with format flag
     Given a WP install
 
@@ -478,7 +470,6 @@ Feature: Manage plugin translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Plugin translation update with format flag and actual updates
     Given a WP install
     And an empty cache
@@ -543,7 +534,6 @@ Feature: Manage plugin translation files for a WordPress install
       """
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Plugin translation update with dry-run and format flag
     Given a WP install
     And an empty cache
@@ -622,7 +612,6 @@ Feature: Manage plugin translation files for a WordPress install
     When I run `wp language plugin is-installed test-plugin de_DE`
     Then the return code should be 0
 
-  @require-wp-4.0
   Scenario: Update a translation that the translations API does not list
     Given a WP install
     And an empty cache

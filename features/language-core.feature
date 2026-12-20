@@ -1,6 +1,5 @@
 Feature: Manage core translation files for a WordPress install
 
-  @require-wp-4.0
   Scenario: Core translation CRUD
     Given a WP install
     And an empty cache
@@ -220,7 +219,6 @@ Feature: Manage core translation files for a WordPress install
       """
     And the return code should be 0
 
-  @require-wp-4.0
   Scenario: Use cached language file when available
     Given a WP install
     And an empty cache
@@ -324,7 +322,6 @@ Feature: Manage core translation files for a WordPress install
       | 6.5      | 6.6    |
       | 6.6.1    | 6.7    |
 
-  @require-wp-4.0
   Scenario: Don't allow active language to be uninstalled
     Given a WP install
 
@@ -364,7 +361,7 @@ Feature: Manage core translation files for a WordPress install
     And the return code should be 0
 
   # This test downgrades to WordPress 5.4.1, but the SQLite plugin requires 6.0+
-  @require-wp-4.0 @require-mysql
+  @require-mysql
   Scenario: Ensure upgrader output is in English
     Given a WP install
     And these installed themes:
@@ -409,7 +406,6 @@ Feature: Manage core translation files for a WordPress install
       Die aktuelle Version wird installiert
       """
 
-  @require-wp-4.0
   Scenario: Show correct active language after switching
     Given a WP install
     And an empty cache
@@ -459,7 +455,6 @@ Feature: Manage core translation files for a WordPress install
       en_US
       """
 
-  @require-wp-4.0
   Scenario: Switch to formal language variant
     Given a WP install
     And an empty cache
@@ -506,7 +501,6 @@ Feature: Manage core translation files for a WordPress install
       en_US
       """
 
-  @require-wp-4.0
   Scenario: List languages by multiple statuses
     Given a WP install
     And an empty cache
@@ -519,7 +513,6 @@ Feature: Manage core translation files for a WordPress install
         | nl_NL     | installed  |
     And STDERR should be empty
 
-  @require-wp-4.0
   Scenario: Core translation update with format flag
     Given a WP install
     And an empty cache
@@ -593,7 +586,6 @@ Feature: Manage core translation files for a WordPress install
       | original | update |
       | 6.5      | 6.6    |
 
-  @require-wp-4.0
   Scenario: Install languages with different output formats
     Given a WP install
     And an empty cache
