@@ -71,34 +71,6 @@ class LanguagePackUpgrader extends \Language_Pack_Upgrader {
 	}
 
 	/**
-	 * Runs the update of a single language pack.
-	 *
-	 * @param array{package?: string, destination?: string, clear_destination?: bool, clear_working?: bool, abort_if_destination_exists?: bool, is_multi?: bool, hook_extra?: array<mixed>} $options
-	 *        Options for the update. See WP_Upgrader::run().
-	 * @return array<mixed>|false|\WP_Error The result of the update.
-	 */
-	public function run( $options ) {
-		/*
-		 * WP_Upgrader::run() only sets the result once a package has been installed, and
-		 * Language_Pack_Upgrader::bulk_upgrade() reports the result of each update from it.
-		 * Reset it, so that an update that fails does not report the result of the one before.
-		 */
-		$this->result = null;
-
-		// The update command adds these fields to each update, to tell which one is being updated.
-		$language_update = isset( $options['hook_extra']['language_update'] ) && is_object( $options['hook_extra']['language_update'] )
-			? get_object_vars( $options['hook_extra']['language_update'] )
-			: [];
-
-		if ( isset( $language_update['Language'], $language_update['Name'], $language_update['Version'] )
-			&& is_string( $language_update['Language'] ) && is_string( $language_update['Name'] ) && is_string( $language_update['Version'] ) ) {
-			WP_CLI::log( "Updating '{$language_update['Language']}' translation for {$language_update['Name']} {$language_update['Version']}..." );
-		}
-
-		return parent::run( $options );
-	}
-
-	/**
 	 * Returns the key under which a language pack is cached.
 	 *
 	 * @param object $language_update Language pack update.

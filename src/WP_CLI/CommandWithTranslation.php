@@ -128,16 +128,19 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 
 			$num_to_update += count( $available_updates );
 
-			foreach ( $available_updates as $update ) {
-				$updates_to_run[] = $update;
-			}
+			$updates_to_run = array_merge( $updates_to_run, $available_updates );
 		}
 
 		if ( ! empty( $updates_to_run ) && ! Utils\get_flag_value( $assoc_args, 'dry-run' ) ) {
+			// The skin extends WP_Upgrader_Skin, which WordPress does not load on its own.
+			if ( ! class_exists( '\WP_Upgrader_Skin' ) && file_exists( ABSPATH . 'wp-admin/includes/class-wp-upgrader.php' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+			}
+
 			/**
 			 * @var \WP_CLI\LanguagePackUpgrader $upgrader_instance
 			 */
-			$upgrader_instance = Utils\get_upgrader( $upgrader );
+			$upgrader_instance = Utils\get_upgrader( $upgrader, false, new Language\LanguagePackUpgraderSkin() );
 
 			// Update all translations at once, so that WordPress can download them concurrently.
 			$bulk_results = $upgrader_instance->bulk_upgrade( $updates_to_run );
