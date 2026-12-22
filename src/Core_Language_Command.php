@@ -416,7 +416,7 @@ class Core_Language_Command extends WP_CLI\CommandWithTranslation {
 	 * @subcommand update
 	 *
 	 * @param string[] $args Positional arguments.
-	 * @param array{'dry-run'?: bool, format?: string} $assoc_args Associative arguments.
+	 * @param array{'dry-run'?: bool, all?: bool, format?: string} $assoc_args Associative arguments.
 	 */
 	public function update( $args, $assoc_args ) { // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found -- Overruling the documentation, so not useless ;-).
 		parent::update( $args, $assoc_args );

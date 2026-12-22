@@ -163,7 +163,7 @@ class Theme_Language_Command extends WP_CLI\CommandWithTranslation {
 
 				// Support features like --status=active.
 				foreach ( array_keys( $translation ) as $field ) {
-					if ( isset( $assoc_args[ $field ] ) && ! in_array( $translation[ $field ], array_map( 'trim', explode( ',', $assoc_args[ $field ] ) ), true ) ) {
+					if ( isset( $assoc_args[ $field ] ) && ! in_array( $translation[ $field ], array_map( 'trim', explode( ',', (string) $assoc_args[ $field ] ) ), true ) ) {
 						continue 2;
 					}
 				}
@@ -271,7 +271,7 @@ class Theme_Language_Command extends WP_CLI\CommandWithTranslation {
 			/**
 			 * @var non-empty-list<string> $args
 			 */
-			$this->install_one( $args, $assoc_args );
+			$this->install_one( $args );
 		}
 	}
 
@@ -279,9 +279,8 @@ class Theme_Language_Command extends WP_CLI\CommandWithTranslation {
 	 * Installs translations for a theme.
 	 *
 	 * @param non-empty-list<string> $args Positional arguments.
-	 * @param array{all?: bool, format: string} $assoc_args Associative arguments.
 	 */
-	private function install_one( $args, $assoc_args ) {
+	private function install_one( $args ) {
 		$theme          = array_shift( $args );
 		$language_codes = $args;
 		$count          = count( $language_codes );
@@ -514,7 +513,6 @@ class Theme_Language_Command extends WP_CLI\CommandWithTranslation {
 				$result = [
 					'name'   => $theme,
 					'locale' => $language_code,
-					'status' => 'not available',
 				];
 
 				if ( ! in_array( $language_code, $available_languages, true ) ) {

@@ -266,7 +266,7 @@ class Plugin_Language_Command extends WP_CLI\CommandWithTranslation {
 			/**
 			 * @var non-empty-list<string> $args
 			 */
-			$this->install_one( $args, $assoc_args );
+			$this->install_one( $args );
 		}
 	}
 
@@ -274,9 +274,8 @@ class Plugin_Language_Command extends WP_CLI\CommandWithTranslation {
 	 * Installs translations for a plugin.
 	 *
 	 * @param non-empty-list<string> $args Positional arguments.
-	 * @param array{all?: bool, format: string} $assoc_args Associative arguments.
 	 */
-	private function install_one( $args, $assoc_args ) {
+	private function install_one( $args ) {
 		$plugin         = array_shift( $args );
 		$language_codes = $args;
 		$count          = count( $language_codes );
@@ -495,7 +494,6 @@ class Plugin_Language_Command extends WP_CLI\CommandWithTranslation {
 				$result = [
 					'name'   => $plugin,
 					'locale' => $language_code,
-					'status' => 'not available',
 				];
 
 				if ( ! in_array( $language_code, $available, true ) ) {
