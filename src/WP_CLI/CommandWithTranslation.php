@@ -369,7 +369,7 @@ abstract class CommandWithTranslation extends WP_CLI_Command {
 	 *
 	 * @param string $slug Optional. Plugin or theme slug. Not used for core.
 	 *
-	 * @return array<array{language: string, english_name: string, native_name: string, updated: string}>
+	 * @return array<array{language: string, english_name: string, native_name: string, updated: string, ...}>
 	 */
 	protected function get_all_languages( $slug = null ) {
 		require_once ABSPATH . '/wp-admin/includes/translation-install.php';
