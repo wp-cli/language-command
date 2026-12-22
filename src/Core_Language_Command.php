@@ -336,7 +336,7 @@ class Core_Language_Command extends WP_CLI\CommandWithTranslation {
 
 			if ( $language_code === $current_locale ) {
 				WP_CLI::warning( "The '{$language_code}' language is active." );
-				exit;
+				WP_CLI::halt( 0 );
 			}
 
 			$files_to_remove = array(
