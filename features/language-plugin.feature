@@ -642,3 +642,246 @@ Feature: Manage plugin translation files for a WordPress install
       Updating 'de_DE' translation for Akismet
       """
     And STDERR should be empty
+
+  @require-wp-4.0
+  Scenario: Updating several plugin translations caches each language pack
+    Given a WP install
+    And an empty cache
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+
+    When I run `wp language plugin update --all`
+    Then STDOUT should contain:
+      """
+      Updating 'German' translation for Akismet
+      """
+    And STDOUT should contain:
+      """
+      Downloading translation from https://downloads.wordpress.org/translation/plugin/akismet/4.0/de_DE.zip...
+      """
+    And STDOUT should contain:
+      """
+      Updating 'German' translation for Jetpack
+      """
+    And STDOUT should contain:
+      """
+      Downloading translation from https://downloads.wordpress.org/translation/plugin/jetpack/6.4/de_DE.zip...
+      """
+    And STDOUT should not contain:
+      """
+      Using cached file
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2/2 translations.
+      """
+    And STDERR should be empty
+
+    When I run `wp language plugin uninstall akismet de_DE`
+    And I run `wp language plugin uninstall jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And I run `wp language plugin update --all`
+    Then STDOUT should contain:
+      """
+      Downloading translation from https://downloads.wordpress.org/translation/plugin/akismet/4.0/de_DE.zip...
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/translation/plugin-akismet-4.0-de_DE-
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/translation/plugin-jetpack-6.4-de_DE-
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2/2 translations.
+      """
+    And STDERR should be empty
+
+  @require-wp-4.0
+  Scenario: A plugin translation that fails to download is reported as failed
+    Given a WP install
+    And an empty cache
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And that HTTP requests to downloads.wordpress.org/translation/plugin/jetpack/ will respond with:
+      """
+      HTTP/1.1 404 Not Found
+      Content-Type: text/plain
+
+      Not Found
+      """
+
+    # The failed update comes after a successful one, so it must not report the result of that one.
+    When I try `wp language plugin update --all`
+    Then STDOUT should contain:
+      """
+      Updating 'German' translation for Jetpack
+      """
+    And STDERR should contain:
+      """
+      Warning: Download failed.
+      """
+    And STDERR should contain:
+      """
+      Warning: Updated 1/2 translation.
+      """
+    And the return code should be 0
+
+    When I run `wp language plugin list --all --fields=plugin,language,update,status`
+    Then STDOUT should be a table containing rows:
+      | plugin  | language | update    | status    |
+      | akismet | de_DE    | none      | installed |
+      | jetpack | de_DE    | available | installed |
+
+  # The mu-plugin makes the filesystem unavailable once the first translation is installed.
+  # Language_Pack_Upgrader::bulk_upgrade() removes all 'upgrader_post_install' callbacks, so it uses 'upgrader_install_package_result'.
+  @require-wp-5.7
+  Scenario: A plugin translation whose filesystem connection fails is reported as failed
+    Given a WP install
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And a wp-content/mu-plugins/fail-filesystem.php file:
+      """
+      <?php
+      add_filter( 'upgrader_install_package_result', static function ( $result ) {
+        $GLOBALS['wpcli_language_fail_filesystem'] = true;
+        return $result;
+      } );
+      // WP-CLI forces the direct method at priority 99.
+      add_filter( 'filesystem_method', static function ( $method ) {
+        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $method : 'unavailable';
+      }, 100 );
+      add_filter( 'request_filesystem_credentials', static function ( $credentials ) {
+        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $credentials : true;
+      } );
+      """
+
+    When I try `wp language plugin update --all`
+    Then STDERR should contain:
+      """
+      Warning: Updated 1/2 translation.
+      """
+    And the return code should be 0
+
+    When I run `wp language plugin list --all --fields=plugin,language,update,status`
+    Then STDOUT should be a table containing rows:
+      | plugin  | language | update    | status    |
+      | akismet | de_DE    | none      | installed |
+      | jetpack | de_DE    | available | installed |
+
+  # The mu-plugin logs each batch of concurrent requests sent by the HTTP API.
+  @require-wp-7.3
+  Scenario: Updating several plugin translations downloads them concurrently
+    Given a WP install
+    And an empty cache
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And a wp-content/mu-plugins/log-batch-requests.php file:
+      """
+      <?php
+      add_filter(
+        'http_request_multiple_concurrency',
+        static function ( $concurrency, $requests ) {
+          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+          return $concurrency;
+        },
+        10,
+        2
+      );
+      """
+
+    When I run `wp language plugin update --all`
+    Then STDOUT should contain:
+      """
+      Batch of 2 requests.
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2/2 translations.
+      """
+
+    # Language packs in the cache are not downloaded again, so no batch is sent.
+    When I run `wp language plugin uninstall akismet de_DE`
+    And I run `wp language plugin uninstall jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And I run `wp language plugin update --all`
+    Then STDOUT should not contain:
+      """
+      Batch of
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/translation/plugin-akismet-4.0-de_DE-
+      """
+    And STDOUT should contain:
+      """
+      Using cached file '{SUITE_CACHE_DIR}/translation/plugin-jetpack-6.4-de_DE-
+      """
+    And STDOUT should contain:
+      """
+      Success: Updated 2/2 translations.
+      """
