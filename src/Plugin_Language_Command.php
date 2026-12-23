@@ -441,8 +441,10 @@ class Plugin_Language_Command extends WP_CLI\CommandWithTranslation {
 			$assoc_args['format'] = 'table';
 		}
 
+		$previous_logger = null;
 		if ( in_array( $assoc_args['format'], array( 'json', 'csv' ), true ) ) {
-			$logger = new \WP_CLI\Loggers\Quiet();
+			$previous_logger = \WP_CLI::get_logger();
+			$logger          = new \WP_CLI\Loggers\Quiet();
 			\WP_CLI::set_logger( $logger );
 		}
 
@@ -510,6 +512,9 @@ class Plugin_Language_Command extends WP_CLI\CommandWithTranslation {
 
 				if ( $language_code === $current_locale ) {
 					\WP_CLI::warning( "The '{$language_code}' language is active." );
+					if ( null !== $previous_logger ) {
+						\WP_CLI::set_logger( $previous_logger );
+					}
 					\WP_CLI::halt( 0 );
 				}
 
