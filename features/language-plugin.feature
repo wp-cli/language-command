@@ -766,6 +766,52 @@ Feature: Manage plugin translation files for a WordPress install
       | akismet | de_DE    | none      | installed |
       | jetpack | de_DE    | available | installed |
 
+  # The mu-plugin makes the filesystem unavailable once the first translation is installed.
+  # Language_Pack_Upgrader::bulk_upgrade() removes all 'upgrader_post_install' callbacks, so it uses 'upgrader_install_package_result'.
+  @require-wp-5.7
+  Scenario: A plugin translation whose filesystem connection fails is reported as failed
+    Given a WP install
+    And these installed plugins:
+      """
+      akismet --version=3.2 --force
+      jetpack --version=6.0 --force
+      """
+    And I run `wp language plugin install akismet de_DE`
+    And I run `wp language plugin install jetpack de_DE`
+    And these installed plugins:
+      """
+      akismet --version=4.0 --force
+      jetpack --version=6.4 --force
+      """
+    And a wp-content/mu-plugins/fail-filesystem.php file:
+      """
+      <?php
+      add_filter( 'upgrader_install_package_result', static function ( $result ) {
+        $GLOBALS['wpcli_language_fail_filesystem'] = true;
+        return $result;
+      } );
+      // WP-CLI forces the direct method at priority 99.
+      add_filter( 'filesystem_method', static function ( $method ) {
+        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $method : 'unavailable';
+      }, 100 );
+      add_filter( 'request_filesystem_credentials', static function ( $credentials ) {
+        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $credentials : true;
+      } );
+      """
+
+    When I try `wp language plugin update --all`
+    Then STDERR should contain:
+      """
+      Warning: Updated 1/2 translation.
+      """
+    And the return code should be 0
+
+    When I run `wp language plugin list --all --fields=plugin,language,update,status`
+    Then STDOUT should be a table containing rows:
+      | plugin  | language | update    | status    |
+      | akismet | de_DE    | none      | installed |
+      | jetpack | de_DE    | available | installed |
+
   # The mu-plugin logs each batch of concurrent requests sent by the HTTP API.
   @require-wp-7.3
   Scenario: Updating several plugin translations downloads them concurrently
