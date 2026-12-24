@@ -1,0 +1,12 @@
+# Opts this package into the static analysis of the PHP blocks in its feature files.
+#
+# The defaults in `wp-cli/wp-cli-tests` (`phpstan/feature-files.neon`) are applied
+# first, so this file only needs to hold package-specific overrides.
+
+parameters:
+	ignoreErrors:
+		# This scenario is tagged `@require-wp-5.7`, so the `upgrader_install_package_result`
+		# filter is always available when it runs.
+		-
+			identifier: WPCompat.filterNotAvailable.upgraderinstallpackageresult
+			path: '*/language-plugin.feature_L*.php'

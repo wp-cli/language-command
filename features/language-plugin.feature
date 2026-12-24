@@ -786,17 +786,27 @@ Feature: Manage plugin translation files for a WordPress install
     And a wp-content/mu-plugins/fail-filesystem.php file:
       """
       <?php
-      add_filter( 'upgrader_install_package_result', static function ( $result ) {
-        $GLOBALS['wpcli_language_fail_filesystem'] = true;
-        return $result;
-      } );
+      add_filter(
+          'upgrader_install_package_result',
+          static function ( $result ) {
+              $GLOBALS['wpcli_language_fail_filesystem'] = true;
+              return $result;
+          }
+      );
       // WP-CLI forces the direct method at priority 99.
-      add_filter( 'filesystem_method', static function ( $method ) {
-        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $method : 'unavailable';
-      }, 100 );
-      add_filter( 'request_filesystem_credentials', static function ( $credentials ) {
-        return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $credentials : true;
-      } );
+      add_filter(
+          'filesystem_method',
+          static function ( $method ) {
+              return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $method : 'unavailable';
+          },
+          100
+      );
+      add_filter(
+          'request_filesystem_credentials',
+          static function ( $credentials ) {
+              return empty( $GLOBALS['wpcli_language_fail_filesystem'] ) ? $credentials : true;
+          }
+      );
       """
 
     When I try `wp language plugin update --all`
@@ -833,13 +843,13 @@ Feature: Manage plugin translation files for a WordPress install
       """
       <?php
       add_filter(
-        'http_request_multiple_concurrency',
-        static function ( $concurrency, $requests ) {
-          WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
-          return $concurrency;
-        },
-        10,
-        2
+          'http_request_multiple_concurrency',
+          static function ( $concurrency, $requests ) {
+              WP_CLI::log( sprintf( 'Batch of %d requests.', count( $requests ) ) );
+              return $concurrency;
+          },
+          10,
+          2
       );
       """
 
