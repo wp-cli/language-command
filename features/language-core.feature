@@ -337,7 +337,7 @@ Feature: Manage core translation files for a WordPress install
     And the return code should be 0
 
   # This test downgrades to WordPress 5.6.14, but the SQLite plugin requires 6.0+
-  @require-wp-5.7 @require-mysql
+  @require-wp-5.7 @require-mysql @require-wp-stable
   Scenario: Ensure correct language is installed for WP version
     Given a WP install
     And these installed themes:
@@ -361,7 +361,7 @@ Feature: Manage core translation files for a WordPress install
     And the return code should be 0
 
   # This test downgrades to WordPress 5.4.1, but the SQLite plugin requires 6.0+
-  @require-mysql
+  @require-mysql @require-wp-stable
   Scenario: Ensure upgrader output is in English
     Given a WP install
     And these installed themes:
